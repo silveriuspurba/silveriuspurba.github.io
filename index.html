@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Face Emotion Detector</title>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#10152f,#202d59,#263c70);
+ color:white;
+ min-height:100vh;
+ padding:20px;
+}
+.container{max-width:1100px;margin:auto}
+header{text-align:center;padding:20px}
+header h1{font-size:clamp(25px,4vw,40px);margin:8px}
+header p{color:#cbd5e1}
+.logo{font-size:55px}
+.main{
+ display:grid;
+ grid-template-columns:1.5fr 1fr;
+ gap:20px;
+}
+.card{
+ background:#ffffff12;
+ border:1px solid #ffffff25;
+ border-radius:20px;
+ padding:20px;
+ box-shadow:0 10px 30px #0003;
+}
+.camera{
+ position:relative;
+ background:#080d1c;
+ border-radius:15px;
+ overflow:hidden;
+ min-height:300px;
+}
+video{
+ display:block;
+ width:100%;
+ transform:scaleX(-1);
+}
+canvas{
+ position:absolute;
+ top:0;left:0;
+ width:100%;
+ height:100%;
+ transform:scaleX(-1);
+}
+.placeholder{
+ position:absolute;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ color:#a5b4fc;
+ padding:20px;
+}
+.controls{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:15px;
+}
+button{
+ border:0;
+ padding:12px 17px;
+ border-radius:10px;
+ font-weight:bold;
+ cursor:pointer;
+ transition:.2s;
+}
+button:hover{transform:translateY(-2px)}
+.start{background:#22c55e;color:#052e16}
+.stop{background:#ef4444;color:white}
+.sound{background:#6366f1;color:white}
+.status{
+ margin-top:12px;
+ color:#a5f3fc;
+ font-size:14px;
+}
+.emotion{
+ text-align:center;
+ padding:15px 5px;
+}
+.emoji{font-size:100px;margin:15px}
+.emotion h2{font-size:29px;margin:10px}
+.confidence{font-size:18px;color:#a5f3fc}
+.bar{
+ height:12px;
+ background:#ffffff20;
+ border-radius:20px;
+ overflow:hidden;
+ margin:10px 0 20px;
+}
+.fill{
+ height:100%;
+ width:0%;
+ background:linear-gradient(90deg,#22c55e,#38bdf8);
+ transition:.3s;
+}
+.emotion-list{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.emotion-item{
+ background:#ffffff12;
+ border-radius:10px;
+ padding:12px;
+ font-size:14px;
+}
+.emotion-item strong{float:right;color:#67e8f9}
+.section-title{font-size:18px;margin:5px 0 15px}
+.history{
+ margin-top:20px;
+ max-height:180px;
+ overflow:auto;
+}
+.history-item{
+ padding:10px;
+ border-bottom:1px solid #ffffff20;
+ color:#dbeafe;
+ font-size:14px;
+}
+footer{
+ text-align:center;
+ padding:25px 5px;
+ color:#94a3b8;
+ font-size:13px;
+}
+@media(max-width:750px){
+ .main{grid-template-columns:1fr}
+ body{padding:10px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+ <div class="logo">🧠 😊</div>
+ <h1>AI FACE EMOTION DETECTOR</h1>
+ <p>Sistem Pengenalan Ekspresi Wajah Berbasis Artificial Intelligence</p>
+</header>
+
+<div class="main">
+
+<!-- KAMERA -->
+<div class="card">
+ <h3 class="section-title">📷 LIVE CAMERA DETECTION</h3>
+
+ <div class="camera" id="cameraBox">
+  <video id="video" autoplay muted playsinline></video>
+  <canvas id="overlay"></canvas>
+  <div class="placeholder" id="placeholder">
+   <div>
+    <div style="font-size:55px">📸</div>
+    <p>Kamera belum diaktifkan</p>
+   </div>
+  </div>
+ </div>
+
+ <div class="controls">
+  <button class="start" id="startBtn" onclick="startCamera()">
+   ▶ MULAI KAMERA
+  </button>
+  <button class="stop" onclick="stopCamera()">
+   ■ STOP
+  </button>
+  <button class="sound" id="soundBtn" onclick="toggleSound()">
+   🔊 SUARA ON
+  </button>
+ </div>
+
+ <div class="status" id="status">
+  ● Menunggu aktivasi kamera...
+ </div>
+
+ <p style="font-size:12px;color:#94a3b8">
+  Pastikan wajah terlihat jelas dan pencahayaan cukup.
+ </p>
+</div>
+
+<!-- HASIL -->
+<div class="card">
+ <h3 class="section-title">🎭 HASIL DETEKSI AI</h3>
+
+ <div class="emotion">
+  <div class="emoji" id="emoji">🤔</div>
+  <h2 id="emotionName">Belum Terdeteksi</h2>
+  <div class="confidence" id="confidence">0% Confidence</div>
+ </div>
+
+ <p>Persentase keyakinan ekspresi</p>
+ <div class="bar"><div class="fill" id="fill"></div></div>
+
+ <h3 class="section-title">📊 ANALISIS EKSPRESI</h3>
+ <div class="emotion-list" id="emotionList"></div>
+
+ <div class="history">
+  <h3 class="section-title">📝 RIWAYAT DETEKSI</h3>
+  <div id="history">
+   <div class="history-item">Belum ada aktivitas deteksi.</div>
+  </div>
+ </div>
+</div>
+
+</div>
+
+<footer>
+ AI FACE EMOTION DETECTOR · Teknologi Pengenalan Wajah
+<br><br>
+Privasi: video diproses langsung di browser dan tidak dikirim ke server aplikasi.
+<br>
+Hasil merupakan perkiraan ekspresi, bukan diagnosis emosi.
+</footer>
+</div>
+
+<script>
+const video=document.getElementById("video");
+const canvas=document.getElementById("overlay");
+const ctx=canvas.getContext("2d");
+
+let stream=null;
+let running=false;
+let soundOn=true;
+let lastEmotion="";
+let lastSpoken=0;
+let animationId=null;
+let lastHistory=0;
+
+const modelURL=
+"https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights";
+
+const labels={
+ happy:{name:"Bahagia / Senang",emoji:"😄"},
+ sad:{name:"Sedih",emoji:"😢"},
+ angry:{name:"Marah",emoji:"😠"},
+ fearful:{name:"Takut",emoji:"😨"},
+ disgusted:{name:"Jijik",emoji:"🤢"},
+ surprised:{name:"Terkejut",emoji:"😮"},
+ neutral:{name:"Netral",emoji:"😐"}
+};
+
+function setStatus(message){
+ document.getElementById("status").textContent="● "+message;
+}
+
+async function loadModels(){
+ setStatus("Memuat model AI...");
+ await Promise.all([
+  faceapi.nets.tinyFaceDetector.loadFromUri(modelURL),
+  faceapi.nets.faceExpressionNet.loadFromUri(modelURL)
+ ]);
+}
+
+async function startCamera(){
+ if(running)return;
+
+ try{
+  document.getElementById("startBtn").disabled=true;
+  setStatus("Memuat model kecerdasan buatan...");
+
+  await loadModels();
+
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:"user",
+    width:{ideal:640},
+    height:{ideal:480}
+   },
+   audio:false
+  });
+
+  video.srcObject=stream;
+  await video.play();
+
+  document.getElementById("placeholder").style.display="none";
+
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+
+  running=true;
+  setStatus("Kamera aktif · AI sedang menganalisis wajah");
+
+  detectLoop();
+
+ }catch(error){
+  console.error(error);
+  setStatus("Gagal: "+error.message);
+  alert("Tidak dapat mengaktifkan kamera atau memuat model AI. Periksa izin kamera dan koneksi internet.");
+ }finally{
+  document.getElementById("startBtn").disabled=false;
+ }
+}
+
+async function detectLoop(){
+ if(!running)return;
+
+ try{
+  const result=await faceapi
+   .detectAllFaces(
+    video,
+    new faceapi.TinyFaceDetectorOptions({
+     inputSize:320,
+     scoreThreshold:0.5
+    })
+   )
+   .withFaceExpressions();
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(result.length>0){
+   const resized=faceapi.resizeResults(result,{
+    width:canvas.width,
+    height:canvas.height
+   });
+
+   resized.forEach(item=>{
+    const box=item.detection.box;
+
+    ctx.strokeStyle="#22e6a8";
+    ctx.lineWidth=3;
+    ctx.strokeRect(box.x,box.y,box.width,box.height);
+   });
+
+   // Analisis wajah dengan skor tertinggi
+   const expressions=result[0].expressions;
+   analyze(expressions);
+
+  }else{
+   resetDisplay();
+  }
+
+ }catch(error){
+  console.error(error);
+ }
+
+ if(running){
+  animationId=requestAnimationFrame(detectLoop);
+ }
+}
+
+function analyze(expressions){
+
+ const entries=Object.entries(expressions);
+ entries.sort((a,b)=>b[1]-a[1]);
+
+ const [key,score]=entries[0];
+ const data=labels[key];
+
+ if(!data)return;
+
+ const percent=Math.round(score*100);
+
+ document.getElementById("emoji").textContent=data.emoji;
+ document.getElementById("emotionName").textContent=data.name;
+ document.getElementById("confidence").textContent=
+  percent+"% Confidence";
+
+ document.getElementById("fill").style.width=percent+"%";
+
+ // Tampilkan semua skor ekspresi
+ const list=document.getElementById("emotionList");
+
+ list.innerHTML=entries.map(([name,value])=>{
+  return `
+   <div class="emotion-item">
+    ${labels[name].emoji} ${labels[name].name}
+    <strong>${Math.round(value*100)}%</strong>
+   </div>`;
+ }).join("");
+
+ const now=Date.now();
+
+ // Hindari suara berulang terlalu cepat
+ if(key!==lastEmotion){
+  lastEmotion=key;
+  addHistory(data.name,percent);
+
+  if(soundOn && now-lastSpoken>2500){
+   speak("Ekspresi terdeteksi "+data.name);
+   playBeep();
+   lastSpoken=now;
+  }
+ }
+}
+
+function resetDisplay(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ document.getElementById("emoji").textContent="🤔";
+ document.getElementById("emotionName").textContent=
+  "Wajah Tidak Terdeteksi";
+ document.getElementById("confidence").textContent=
+  "0% Confidence";
+ document.getElementById("fill").style.width="0%";
+
+ lastEmotion="";
+}
+
+function addHistory(name,percent){
+ const history=document.getElementById("history");
+ const now=new Date().toLocaleTimeString("id-ID");
+
+ const item=document.createElement("div");
+ item.className="history-item";
+ item.textContent=`${now} — ${name} (${percent}%)`;
+
+ history.prepend(item);
+
+ while(history.children.length>20){
+  history.removeChild(history.lastChild);
+ }
+}
+
+function speak(text){
+ if(!soundOn || !("speechSynthesis" in window))return;
+
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="id-ID";
+ utterance.rate=1;
+ utterance.pitch=1.1;
+
+ speechSynthesis.speak(utterance);
+}
+
+function playBeep(){
+ if(!soundOn)return;
+
+ try{
+  const AudioContext=window.AudioContext||
+   window.webkitAudioContext;
+
+  const audio=new AudioContext();
+  const oscillator=audio.createOscillator();
+  const gain=audio.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+
+  oscillator.frequency.value=750;
+  gain.gain.value=0.08;
+
+  oscillator.start();
+  oscillator.stop(audio.currentTime+0.12);
+ }catch(e){
+  console.log(e);
+ }
+}
+
+function toggleSound(){
+ soundOn=!soundOn;
+
+ document.getElementById("soundBtn").textContent=
+  soundOn?"🔊 SUARA ON":"🔇 SUARA OFF";
+
+ if(!soundOn && "speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+}
+
+function stopCamera(){
+ running=false;
+
+ if(animationId){
+  cancelAnimationFrame(animationId);
+  animationId=null;
+ }
+
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
+ }
+
+ video.srcObject=null;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ document.getElementById("placeholder").style.display="flex";
+
+ document.getElementById("emoji").textContent="🤔";
+ document.getElementById("emotionName").textContent="Kamera Berhenti";
+ document.getElementById("confidence").textContent="0% Confidence";
+ document.getElementById("fill").style.width="0%";
+ document.getElementById("emotionList").innerHTML="";
+
+ lastEmotion="";
+
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+
+ setStatus("Kamera telah dihentikan");
+}
+</script>
+
+</body>
+</html>
